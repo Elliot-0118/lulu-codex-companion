@@ -1,0 +1,62 @@
+[
+  {
+    "name": "张手打招呼",
+    "duration": 4375,
+    "frames": 105
+  },
+  {
+    "name": "螃蟹帽摇摆",
+    "duration": 2667,
+    "frames": 64
+  },
+  {
+    "name": "惊讶小跳",
+    "duration": 1792,
+    "frames": 43
+  },
+  {
+    "name": "举手眨眼",
+    "duration": 1708,
+    "frames": 41
+  },
+  {
+    "name": "坐着伸懒腰",
+    "duration": 1792,
+    "frames": 43
+  },
+  {
+    "name": "菠萝装打瞌睡",
+    "duration": 2208,
+    "frames": 53
+  },
+  {
+    "name": "推眼镜再歪头",
+    "duration": 5500,
+    "frames": 132
+  },
+  {
+    "name": "捧手欢呼",
+    "duration": 4042,
+    "frames": 97
+  },
+  {
+    "name": "空中扑腾",
+    "duration": 3167,
+    "frames": 76
+  },
+  {
+    "name": "歪头仰望",
+    "duration": 5000,
+    "frames": 120
+  },
+  {
+    "name": "暴富撒钱",
+    "duration": 5000,
+    "frames": 120
+  },
+  {
+    "name": "捂脸扭扭",
+    "duration": 4625,
+    "frames": 111
+  }
+]

@@ -1,0 +1,22 @@
+const {contextBridge,ipcRenderer}=require('electron')
+contextBridge.exposeInMainWorld('lulu',{
+ shelf:(key,v)=>ipcRenderer.send('shelf',key,v),
+ detail:id=>ipcRenderer.invoke('detail',id),
+ onList:f=>ipcRenderer.on('list',(_,v)=>f(v)),
+ onCopied:f=>ipcRenderer.on('copied',(_,v)=>f(v)),
+ onWarn:f=>ipcRenderer.on('warn',(_,v)=>f(v)),
+ onBadge:f=>ipcRenderer.on('badge',(_,v)=>f(v)),
+ onPose:f=>ipcRenderer.on('pose',(_,v)=>f(v)),
+ tap:()=>ipcRenderer.send('tap'),
+ change:v=>ipcRenderer.send('change',v),
+ preview:()=>ipcRenderer.send('preview'),
+ onAdjust:f=>ipcRenderer.on('adjust',(_,v)=>f(v)),
+ drag:v=>ipcRenderer.send('drag',v),
+ menu:()=>ipcRenderer.send('menu'),
+ followStatus:()=>ipcRenderer.invoke('followStatus'),
+ menuState:()=>ipcRenderer.invoke('menuState'),
+ follow:v=>ipcRenderer.invoke('follow',v),
+ choose:(key,value)=>ipcRenderer.send('choose',key,value),
+ finished:()=>ipcRenderer.send('finished'),
+ problem:()=>ipcRenderer.send('problem')
+})

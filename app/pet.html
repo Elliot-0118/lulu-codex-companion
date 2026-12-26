@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'">
+<title>噜噜小伙伴</title>
+<style>
+*{margin:0;user-select:none;overflow:hidden}
+body{width:100vw;height:100vh;cursor:grab}
+body:active{cursor:grabbing}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 94%}
+#rest{animation:breathe 3.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.007,.984)}}
+#badge{position:absolute;top:5px;right:6px;min-width:25px;height:25px;border-radius:20px;padding:0 6px;font:bold 13px 'Segoe UI';color:#fff;background:#186550;border:2px solid #fff7e5;cursor:pointer;box-shadow:0 1px 4px #31230936;opacity:0;visibility:hidden;transition:opacity .12s 1s,visibility 0s 1.12s}body:hover #badge,#badge.restore,#badge.active,#badge:focus{opacity:1;visibility:visible;transition:opacity .08s}#badge.restore{min-width:29px;height:29px}#badge:hover{background:#207961}
+
+body.moving,body.moving *{cursor:grabbing!important}
+body,button{touch-action:none}
+</style>
+<body><img id="rest" alt=""><img id="action" hidden alt=""><button id="badge" title="展开或收起对话活动" aria-label="对话活动">≡</button><script src="move.js"></script><script src="pet.js"></script></body></html>
+

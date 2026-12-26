@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; script-src 'self'; style-src 'unsafe-inline'">
+<title>圣诞树设置</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:17px 20px;font:14px 'Microsoft YaHei UI',sans-serif;color:#242c31;user-select:none}
+section{position:relative;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#445459 0 25%,#35464b 0 50%) 0 0/24px 24px}
+video{display:block;width:100%;aspect-ratio:16/9}
+label,div,footer{display:flex;align-items:center;justify-content:space-between}
+label{margin-top:16px;font-weight:600}output{font:600 15px 'Segoe UI';color:#126751}
+input{width:100%;accent-color:#146752;margin:7px 0 12px;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:5px;height:31px;padding:0 12px}
+button:hover{background:#e4e7e2}button:focus-visible{outline:2px solid #196b59}
+nav{display:flex;gap:2px;background:#edece6;padding:3px;border-radius:7px}
+[aria-pressed=true]{background:white;color:#11664d;box-shadow:0 1px 3px #1c361b24}
+footer{margin-top:16px;padding-top:11px;border-top:1px solid #e4e2db}
+#reset{color:#6c706d;font-size:13px}#preview{background:#11634e;color:white;font-weight:600;height:35px;padding:0 20px}
+#preview:hover{background:#0e4e3e}
+</style><body>
+<section><video muted playsinline preload="auto" src="tree.webm"></video></section>
+<label for="alpha">背景透明度<output></output></label>
+<input type="range" min="0" max="100" id="alpha">
+<label for="star" style="margin-top:0">树顶星星亮度<output id="level"></output></label>
+<input type="range" min="55" max="155" id="star">
+<div><strong>播放时长</strong><nav aria-label="播放时长"><button value="4">4 秒</button><button value="5">5 秒</button><button value="6">6 秒</button></nav></div>
+<footer><button id="reset">恢复默认</button><button id="preview">桌面预览</button></footer>
+<script src="alpha.js"></script><script src="settings.js"></script></body></html>

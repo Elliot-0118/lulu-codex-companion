@@ -1,0 +1,8 @@
+{
+  "name": "lulu-starlight",
+  "productName": "Lulu Starlight",
+  "version": "1.3.10",
+  "main": "main.cjs",
+  "private": true,
+  "followOnFirstRun": true
+}

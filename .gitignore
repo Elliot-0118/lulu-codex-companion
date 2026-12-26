@@ -1,0 +1,16 @@
+dist/
+node_modules/
+.cache/
+.env*
+*.log
+*.zip
+*.exe
+*.dll
+*.pdb
+*.sqlite*
+*.jsonl
+auth.json
+companion.json
+follow-decided
+Thumbs.db
+.DS_Store

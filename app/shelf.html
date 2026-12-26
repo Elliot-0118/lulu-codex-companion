@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<title>噜噜 · 对话活动</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font:13px/1.5 'Microsoft YaHei UI',sans-serif;color:#312f29;user-select:none}
+[hidden]{display:none!important}button,textarea{color:inherit;font:inherit;border:0}button{cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:9px;padding:5px 8px;white-space:nowrap}
+button:hover{background:#e7e7dd}button:focus-visible,textarea:focus-visible{outline:2px solid #409983;outline-offset:-2px}svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#box{width:max-content;padding:7px}#wrap{background:#fffdf7fa;border:1px solid #d9d6c9;box-shadow:0 2px 7px #281e1226;border-radius:20px}
+#strip,header,footer,.row,.lead,.actions,.meta,.controls,.chip{display:flex;align-items:center}#strip{gap:4px;padding:4px;height:42px}
+.chip{background:#f2f0e9;border-radius:15px;padding:5px 10px;max-width:150px;min-width:0;gap:7px;height:32px}
+.chip:hover{background:#eae6da}.chip.busy,.chip.ask{background:#dff1e9;color:#105d4f}.chip.ask{background:#fff0cf;color:#88520d}
+.chip>span,.title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip>span{max-width:110px}
+.dot{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;flex:none;background:#acaba3;color:#fff;font:bold 10px Arial}
+.busy .dot{background:none;border:2px solid #a0cabd;border-top-color:#146854;border-right-color:#146854;animation:spin 1.25s linear infinite}
+.done .dot{background:#298571}.error .dot{background:#bf5444}.ask .dot{background:#bf8019}.paused .dot{background:#867d71}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy .dot{animation:none}}
+.round{border-radius:50%;width:30px;height:30px;padding:0;flex:none}.accent{background:#155f50;color:white}.accent:hover{background:#237c68}
+#board{width:398px;padding:9px 8px 6px}
+header{padding:0 4px 8px 8px;gap:8px}header strong{font-size:15px}#totals{font-size:11px;color:#246959;background:#e4f2ea;border-radius:13px;padding:2px 8px}
+.controls{margin-left:auto;gap:2px}#list{max-height:min(355px,calc(100vh - 120px));overflow-y:auto;padding:0 2px;scrollbar-width:thin;scrollbar-color:#d6d2c7 transparent}
+article{padding:7px 5px 7px 8px;border-top:1px solid #e9e6dc}article.open{border-radius:12px;background:#f1f5ef;border-color:transparent}
+.row{gap:6px}.lead{min-width:0;flex:1;justify-content:flex-start;padding:3px 2px;gap:9px;text-align:left}.lead:hover{background:transparent;color:#146854}
+.title{font-weight:600;display:block}.lead>span{min-width:0}.meta{font-size:11.5px;color:#706e65;gap:7px;margin-top:2px}
+.busy .state,.done .state{color:#166c56}.ask .state{color:#a3640a}.error .state{color:#ab4030}
+.state{font-weight:500}time{font-family:'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+.actions{gap:0;color:#7b786d}.actions button{width:26px;height:26px;padding:0}.actions button:hover{color:#1d594e}
+.actions .selected,.selected{color:#965918;background:#fbeaca}
+.unread{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:#d98c1f}
+.detail{padding:6px 5px 4px 23px}.detail p{font-size:12px;color:#53574f;margin:0 0 6px;overflow-wrap:anywhere;white-space:pre-line;user-select:text}
+.minus{color:#af5144}.detail small{display:block;margin-bottom:6px;color:#206452}
+textarea{padding:8px 10px;resize:none;border-radius:10px;border:1px solid #cdd9cf;background:#fffefb;user-select:text;width:100%;height:68px}
+.detail .actions{justify-content:flex-end;gap:6px;margin-top:4px}.detail .actions button{padding:5px 9px;width:auto;font-size:12px;height:30px}.detail .accent:hover{color:white}
+.detail .actions button:disabled{opacity:.45;cursor:default}
+footer{padding:6px 5px 1px;gap:2px;border-top:1px solid #ebe7de;font-size:12px;color:#626257}
+footer #new{margin-left:auto}#notice{padding:4px 9px;color:#866035;font-size:12px}
+.empty{font-size:12px;color:#746f63;padding:12px;text-align:center}#strip .empty{padding:0 6px}
+
+body.moving,body.moving *{cursor:grabbing!important}
+body,button{touch-action:none}
+
+header,.grip{cursor:grab;touch-action:none}
+#strip,.lead{touch-action:none}
+.grip{flex:none;display:block;width:17px;height:26px;color:#867e6f;background:radial-gradient(circle,currentColor 1.35px,transparent 1.5px) center/5px 5px;clip-path:inset(5px 3px)}
+header .grip{margin-left:-4px;margin-right:-5px}
+#list{touch-action:pan-y}
+.row .actions .expand{width:53px;gap:1px;font-size:12px;color:#145947}.expand svg{width:13px}
+.detail{padding:3px 4px 2px 22px}
+.conversation{max-height:131px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b9cdc1 transparent;user-select:text;touch-action:pan-y}
+.conversation p{font-size:13px;line-height:1.5;color:#383e39;white-space:pre-wrap;margin:0 4px 7px 0}
+.conversation .user{padding:5px 8px;background:#dceee4;border-radius:8px}
+.conversation b{color:#12604e;font-weight:600}
+.detail textarea{height:49px}.detail small{font-size:11px;margin:3px 0}
+.row .actions button:not(.expand){opacity:0;transition:opacity .12s}
+.row:hover .actions button:not(.expand),.row:focus-within .actions button:not(.expand),.row .actions button.selected:not(.expand){opacity:1}
+@media(hover:none){.row .actions button:not(.expand){opacity:1}}
+#strip .chip{border-radius:12px}
+#board header{padding-top:1px}
+#totals{white-space:nowrap}
+#board .row .actions .expand{font-size:12px}
+</style><body><main id="box"><div id="wrap"><div id="strip"></div><section id="board" hidden>
+<header title="按住标题拖动噜噜"><span class="grip"></span><strong>对话活动</strong><span id="totals"></span><div class="controls"></div></header>
+<div id="notice" role="status" hidden></div><div id="list"></div><footer></footer>
+</section></div></main><script src="move.js"></script><script src="shelf.js"></script></body></html>

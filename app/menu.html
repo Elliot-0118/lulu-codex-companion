@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'">
+<title>噜噜快捷设置</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px 14px 9px;background:#fffdf7;color:#302e27;font:13px 'Microsoft YaHei UI',sans-serif;user-select:none}
+header,.bar,label,footer,.line{display:flex;align-items:center;justify-content:space-between}
+header{height:31px;margin-bottom:8px}strong{font-size:16px}button{background:none;cursor:pointer;color:inherit;border:0;font:inherit;border-radius:7px;padding:5px 8px}
+button:hover{background:#eeeae0}button:focus-visible{outline:2px solid #0a725d}#close{font:20px/16px Arial}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+#grid button{background:#f6f3eb;position:relative;padding:2px;height:57px;border-radius:10px}
+#grid button:hover{background:#ffeac6}#grid button[aria-pressed=true]{background:#ffedca;box-shadow:inset 0 0 0 2px #c4872e}
+#grid small{position:absolute;left:4px;top:3px;color:#786445;font:10px 'Segoe UI'}
+img{width:51px;height:51px;pointer-events:none}
+nav{display:flex;background:#f1efe7;padding:2px;border-radius:8px}
+nav button{width:49px;font-size:12px}
+nav [aria-pressed=true]{background:#fff;color:#11624e;box-shadow:0 1px 4px #37270a1c;font-weight:600}
+.bar{margin-bottom:7px}label{height:32px;cursor:pointer}
+#link{height:51px;line-height:20px}#link small{display:block;font-size:11px;color:#706b60}
+input{appearance:none;background:#d1d0c8;border-radius:12px;padding:3px;margin:0;width:32px;height:19px;cursor:pointer}
+input:after{content:'';display:block;background:white;width:13px;height:13px;border-radius:50%;box-shadow:0 1px 2px #17271250}
+input:checked{background:#14705a}input:checked:after{transform:translateX(13px)}
+section{background:#eaf2eb;border-radius:12px;padding:8px 10px;margin-top:7px;color:#1e503f}
+.line{height:30px}#settings{padding:4px 0;font-weight:600}#info{font-size:12px;color:#55665e}
+#show{width:100%;background:#175d4e;color:white;height:34px;margin-top:5px;font-weight:600}
+#show:hover{background:#10735b}footer{margin-top:6px;color:#71695e;font-size:12px}footer button{height:26px}
+#activityBox{background:#f1eee5;color:#433d31;padding:6px 10px;margin:6px 0}#activityBox label{height:25px}#activityBox button{font-size:12px;padding:3px 6px;color:#11624e;font-weight:600;background:#fffdf7}#activityBox .line{height:28px}body{overflow-y:auto;scrollbar-width:thin}
+</style><body>
+<header><strong id="name">噜噜小伙伴</strong><div><button id="next">下一个 ›</button><button id="close" aria-label="关闭">×</button></div></header>
+<div id="grid"></div>
+<div class="bar">角色大小<nav></nav></div>
+<label id="link"><span>跟随 Codex 启动和退出<small>开启后，登录 Windows 时启动联动助手</small></span><input id="follow" type="checkbox"></label>
+<label>每 5 分钟自动切换<input id="rotate" type="checkbox"></label>
+<label>任务开始推眼镜，完成时欢呼<input id="react" type="checkbox"></label>
+<section id="activityBox">
+<div class="line"><strong style="font-size:14px">对话活动</strong><div><button id="stack">展开列表</button> <button id="newchat">＋ 新对话</button></div></div>
+<label>显示对话活动<input id="activity" type="checkbox"></label>
+<label>隐私模式 · 隐藏标题和详情<input id="privacy" type="checkbox"></label>
+<label>任务完成或需要处理时提醒<input id="alerts" type="checkbox"></label>
+<label><span id="hotkeyName">快捷呼出　Ctrl + Alt + L</span><input id="hotkey" type="checkbox"></label>
+</section>
+<section>
+<div class="line"><button id="settings">圣诞树设置 ›</button><span id="info"></span></div>
+<label>Codex 任务完成时展示圣诞树<input id="celebrate" type="checkbox"></label>
+<button id="show">展示圣诞树</button>
+</section>
+<footer><button id="home">回到屏幕右下角</button><button id="quit">退出噜噜</button></footer>
+<script src="menu.js"></script></body></html>
