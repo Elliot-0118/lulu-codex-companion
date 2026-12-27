@@ -3,7 +3,7 @@ const {BrowserWindow,ipcMain,screen,shell,clipboard,globalShortcut}=require('ele
 const path=require('node:path')
 const {reader,layout,ID}=require('./activity.cjs')
 const hotkey='CommandOrControl+Alt+L'
-module.exports=({pet,root,prefs,save,popup,tray,play,keepAbove,afterJump,cancelDrag,notify,power})=>{
+module.exports=({pet,root,prefs,save,popup,tray,play,keepAbove,afterJump,cancelDrag,notify,power,ownsMouse,badgeHandled})=>{
  const source=reader(root),dismissed=new Map(),muted=new Set(prefs.muted||[])
  let window,ready=false,expanded=false,stopped=false,last='',live={rows:[]},registered=false,held=false
  let bounds={width:360,height:60},lastError='',timer
@@ -227,13 +227,17 @@ module.exports=({pet,root,prefs,save,popup,tray,play,keepAbove,afterJump,cancelD
    }else if(!window.isVisible())window.showInactive()
   }
  }
+ function badgeClick(){
+  if(stopped||pet.isDestroyed())return
+  recover()
+  if(pauses.size)return
+  if(!prefs.activity)set('activity',true)
+  else if(expanded)outside();else toggle()
+ }
  async function action(e,key,arg){
   if(stopped||pet.isDestroyed())return
   if(e.sender===pet.webContents&&key==='toggle'){
-   recover()
-   if(pauses.size)return
-   if(!prefs.activity)set('activity',true)
-   else if(expanded)outside();else toggle()
+   if(!ownsMouse?.()){badgeHandled?.();badgeClick()}
    return
   }
   if(!window||e.sender!==window.webContents||!prefs.activity)return
@@ -286,7 +290,7 @@ module.exports=({pet,root,prefs,save,popup,tray,play,keepAbove,afterJump,cancelD
  pet.on('move',position);pet.on('resize',position)
  
  shortcut();sync()
- return {set,toggle,position,recover,
+ return {set,toggle,position,recover,badgeClick,
   raise(){
    if(!stopped&&!held&&!pauses.size&&prefs.activity&&window&&!window.isDestroyed()&&window.isVisible()&&!window.isAlwaysOnTop())keepAbove(window)
   },

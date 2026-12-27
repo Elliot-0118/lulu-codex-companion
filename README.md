@@ -7,7 +7,7 @@
 <h1 align="center">噜噜小伙伴 · Lulu Codex Companion</h1>
 <p align="center">在 Windows 桌面上看 Codex 任务进度，点一下就能回到对话。</p>
 <p align="center">
-  <a href="https://github.com/Elliot-0118/lulu-codex-companion/releases/download/v1.3.10/Lulu-v1.3.10-Windows-x64.zip"><b>下载 Windows x64 版</b></a> ·
+  <a href="https://github.com/Elliot-0118/lulu-codex-companion/releases/download/v1.3.12/Lulu-v1.3.12-Windows-x64.zip"><b>下载 Windows x64 版</b></a> ·
   <a href="https://github.com/Elliot-0118/lulu-codex-companion/releases/latest">版本与校验值</a> ·
   <a href="docs/guide.txt">使用说明</a> ·
   <a href="#从源码构建">从源码构建</a>
@@ -31,6 +31,12 @@
 
 > **首次启动会启用跟随功能**，为当前 Windows 用户添加登录启动项 LuluFollow。它在后台等待 Codex 桌面进程启动或退出。可在右键菜单关闭。更新、移动或卸载前，先关闭跟随并退出噜噜，再处理解压目录。
 
+## v1.3.12 更新
+
+改进了打开新对话或切换窗口后，偶尔拖不动噜噜、点击 **≡** 没反应的问题。正常输入优先。按住脸或身体后，如果常规处理没有接手，噜噜会尝试通过 Windows 助手恢复拖动。
+
+从旧版升级时，请先关闭旧版的跟随功能并退出噜噜。把新版完整解压到独立目录，启动新版后按需重新开启跟随。请勿只替换 Lulu.exe。
+
 ## 日常操作
 
 | 想做什么 | 怎么操作 |
@@ -48,6 +54,8 @@
 - 对话活动默认开启。程序在本机读取 CODEX_HOME（默认 ~/.codex）下的 auth.json 获取账号标识，并以只读方式访问 state 和 thread_history 数据库。切换账号后按当前归属筛选，无法确认时隐藏列表。分享屏幕前请留意桌面可见内容。
 - 开启任务动画后会另外监听 sessions 下新增的本机事件。关闭横排与关闭任务动画是两个独立操作。程序不向项目作者上传聊天、凭据或使用记录。
 - 位置、静音和造型偏好保存在 %APPDATA%\Lulu Starlight。不要把自己的 auth.json、数据库、日志或聊天截图提交到 GitHub。
+- 角色运行时会启动同目录的 `LuluFollow.exe --grip`，退出时一同结束。它通过指针位置判断是否命中角色，仅在命中或延续本次拖动时检查鼠标主键。它不安装全局鼠标钩子，不监听键盘。关闭跟随功能只停止 `--watch`，所以任务管理器中可能同时有两个 LuluFollow 进程。
+- `last-input-recovery.json` 在偏好目录中只保留最近一次检测到的手势结果，内容为版本和布尔标记，不保存鼠标坐标或对话内容。
 - 跳转需要本机已注册的 codex:// 协议。仅安装命令行、数据库格式变化、旧记录缺少归属或非常规安装路径，都可能影响联动。关闭到托盘时 Codex 进程可能仍在运行。
 
 ## 从源码构建
@@ -72,7 +80,7 @@ Set-Location lulu-codex-companion
 | 目录 | 内容 |
 | --- | --- |
 | [app](app) | Electron 主进程、活动列表、菜单、透明窗口及动画资源 |
-| [helper](helper) | 管理启动与退出联动的 C# 程序 |
+| [helper](helper) | 管理启动与退出联动、鼠标备用处理的 C# 程序 |
 | [native](native) | 可选的 Codex 内置伙伴图集和安装器 |
 | [scripts](scripts) · [tests](tests) | 编译、打包与回归测试 |
 

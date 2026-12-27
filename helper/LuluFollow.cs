@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 [assembly: AssemblyTitle("Lulu Codex Companion")]
 [assembly: AssemblyDescription("噜噜跟随 Codex 启动和退出")]
-[assembly: AssemblyVersion("1.3.10.0")]
+[assembly: AssemblyVersion("1.3.12.0")]
 
 // Windows login companion. It never launches Codex or reads chat records.
 internal static class LuluFollow {
@@ -95,7 +95,81 @@ internal static class LuluFollow {
             desktop.Dispose();desktop=null;
         }
         return Find("ChatGPT",false,false) || Find("Codex",false,false); }
+    // Only arm over a visible part of our own pet with the primary button up.
+    // Never acquire capture, install hooks or synthesize input.
+    [StructLayout(LayoutKind.Sequential)] struct Point { public int x,y; }
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int left,top,right,bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct Gui {
+        public int size,flags;
+        public IntPtr active,focus,capture,menu,move,caret;
+        public Rect rc;
+    }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint id,ref Gui g);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point p);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect r);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h,uint flag);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+    static bool Hit(IntPtr hwnd,Point p) {
+        Rect r;
+        if(!GetWindowRect(hwnd,out r)||p.x<r.left||p.x>=r.right||p.y<r.top||p.y>=r.bottom)return false;
+        if(GetAncestor(WindowFromPoint(p),2)!=hwnd)return false;
+        var g=new Gui();g.size=Marshal.SizeOf(g);
+        return GetGUIThreadInfo(0,ref g)&&(g.capture==IntPtr.Zero||GetAncestor(g.capture,2)==hwnd);
+    }
+    static int CheckGrip(string[] args) {
+        uint id, window;
+        if(!uint.TryParse(args[1],out id)||!uint.TryParse(args[2],out window))return 1;
+        var hwnd=new IntPtr((long)window);
+        try {
+            SetProcessDpiAwarenessContext(new IntPtr(-4));
+            using(var pet=Process.GetProcessById((int)id)) {
+                if(pet.SessionId!=Session||!Pet.Equals(Image(pet),CI))return 1;
+                var text=new StringBuilder(128);
+                if(GetWindowText(hwnd,text,text.Capacity)==0||text.ToString()!="噜噜小伙伴")return 1;
+                bool armed=false, held=false;
+                int key=1, delay=0;
+                var elapsed=new Stopwatch();
+                var last=new Point();
+                Console.WriteLine("ready");
+                for(;;){
+                    Thread.Sleep(delay);
+                    uint owner;
+                    if(GetWindowThreadProcessId(hwnd,out owner)==0||owner!=id||pet.HasExited)return 0;
+                    Point p;
+                    delay=32;
+                    if(!IsWindowVisible(hwnd)||!GetCursorPos(out p)||elapsed.ElapsedMilliseconds>=30000){
+                        if(held)Console.WriteLine("cancel");
+                        held=armed=false;elapsed.Reset();continue;
+                    }
+                    if(!held){
+                        if(!Hit(hwnd,p)){armed=false;continue;}
+                        delay=8;
+                        key=GetSystemMetrics(23)!=0?2:1;
+                        if(GetAsyncKeyState(key)>=0){armed=true;continue;}
+                        if(!armed)continue;
+                        armed=false;held=true;elapsed.Restart();last=p;
+                        Console.WriteLine("down {0} {1}",p.x,p.y);
+                    }else if(GetAsyncKeyState(key)>=0){
+                        held=false;elapsed.Reset();
+                        Console.WriteLine("up");
+                        armed=Hit(hwnd,p);delay=8;
+                    }else{
+                        delay=8;
+                        if(p.x!=last.x||p.y!=last.y){
+                            last=p;
+                            Console.WriteLine("move {0} {1}",p.x,p.y);
+                        }
+                    }
+                }
+            }
+        }catch(Exception){return 2;}
+    }
     static int Main(string[] args) {
+        if(args.Length==3 && args[0]=="--grip")return CheckGrip(args);
         if(args.Length!=1) return 1;
         if(args[0]=="--probe") return Running()?0:2;
         if(args[0]=="--alive") {

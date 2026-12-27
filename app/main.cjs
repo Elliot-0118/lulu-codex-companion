@@ -232,6 +232,135 @@ function startDrag(sender,x,y,fromShelf,native=false){
  outline?.grab(!fromShelf)
  shelf?.beginMove()
 }
+// Some non-activating transparent windows still pass the OS hit test after
+// Chromium stops forwarding presses. Match a second, window-scoped observation
+// with normal input before allowing a fallback gesture.
+let petInput
+function windowsInput(w){
+ const wc=w.webContents,exe=path.join(path.dirname(process.execPath),'LuluFollow.exe')
+ const now=()=>performance.now()
+ let child,retry,timer,current,disposed=false,lastPage=-Infinity,lastBadge=-Infinity,ignoreUntil=-Infinity
+ let failures=0
+ const available=()=>!disposed&&!closing&&!blocked&&!reloading&&!w.isDestroyed()&&!wc.isDestroyed()&&w.isVisible()
+ const owns=()=>!!current?.backup||now()<ignoreUntil
+ let writing=false,pending
+ function record(d){
+  pending=JSON.stringify({version:app.getVersion(),badge:d.badge,forwarded:d.page,backup:d.backup,moved:d.moved})
+  if(writing)return
+  function flush(){
+   if(!pending){writing=false;return}
+   const data=pending;pending=null;writing=true
+   fs.writeFile(path.join(path.dirname(config),'last-input-recovery.json'),data,flush)
+  }
+  flush()
+ }
+ function reset(){
+  clearTimeout(timer)
+  const d=current;current=null
+  if(d?.drag&&drag===d.drag)cancelDrag(wc)
+ }
+ function apply(d){
+  if(current!==d)return
+  if(!available()){reset();return}
+  if(!d.backup){
+   if(d.badge?d.clicked:d.page)return
+   if(drag)return
+   d.backup=true
+   if(!d.badge){
+    startDrag(wc,d.a.x,d.a.y,false,true)
+    d.drag=drag
+   }
+  }
+  if(!d.badge&&d.drag===drag){
+   keepDrag()
+   if(d.moved)moveDrag(d.b.x,d.b.y)
+  }
+ }
+ function finish(d){
+  if(current!==d)return
+  apply(d)
+  if(current!==d)return
+  const action=d.backup&&!d.moved&&(d.badge||d.drag===drag)
+  if(d.backup)ignoreUntil=now()+100
+  reset();record(d)
+  if(action){
+   if(d.badge)shelf?.badgeClick()
+   else{shelf?.outside();play()}
+  }
+ }
+ function line(s){
+  if(s==='ready')return
+  if(!available()||s==='cancel'){reset();return}
+  if(s==='up'){
+   const d=current
+   if(!d)return
+   d.ended=true
+   if(d.badge){clearTimeout(timer);timer=setTimeout(()=>finish(d),55)}
+   else if(d.backup||d.decided)finish(d)
+   return
+  }
+  const m=/^(down|move) (-?\d+) (-?\d+)$/.exec(s)
+  if(!m)return
+  const pt=screen.screenToDipPoint({x:Number(m[2]),y:Number(m[3])})
+  if(m[1]==='down'){
+   if(current?.ended)finish(current)
+   reset();ignoreUntil=-Infinity
+   const r=w.getBounds(),x=pt.x-r.x,y=pt.y-r.y
+   const badge=x>=r.width-38&&x<=r.width-4&&y>=3&&y<=36
+   const d=current={a:pt,b:pt,badge,backup:false,moved:false,page:now()-lastPage<70||!!drag,clicked:now()-lastBadge<65}
+   timer=setTimeout(()=>{
+    if(current!==d)return
+    d.decided=true
+    if(d.ended)finish(d)
+    else if(!d.badge)apply(d)
+   },55)
+  }else if(current&&!current.ended){
+   const d=current
+   d.b=pt
+   if(Math.hypot(pt.x-d.a.x,pt.y-d.a.y)>=4)d.moved=true
+   if(d.backup)apply(d)
+  }
+ }
+ function launch(){
+  if(disposed||closing||w.isDestroyed()||!fs.existsSync(exe))return
+  const hwnd=w.getNativeWindowHandle().readUInt32LE()
+  const started=now()
+  function lost(){
+   child=null;reset()
+   failures=now()-started>30000?1:failures+1
+   if(!disposed&&!closing&&failures<=3)retry=setTimeout(launch,failures*1500)
+  }
+  try{
+   child=require('node:child_process').spawn(exe,['--grip',String(process.pid),String(hwnd)],{stdio:['ignore','pipe','ignore'],windowsHide:true})
+  }catch{lost();return}
+  child.once('error',()=>{})
+  child.once('close',lost)
+  child.stdout.on('error',reset)
+  let buf=''
+  child.stdout.on('data',chunk=>{
+   buf+=chunk
+   const rows=buf.split('\n');buf=rows.pop()
+   for(const row of rows)line(row.trim())
+  })
+ }
+ function dispose(){
+  disposed=true;clearTimeout(retry);reset()
+  if(child&&!child.killed&&child.exitCode===null)try{child.kill()}catch{}
+ }
+ w.on('hide',reset);wc.on('render-process-gone',reset)
+ w.once('closed',dispose)
+ launch()
+ return {owns,dispose,reset,forwarded(){
+  if(current?.backup)return
+  ignoreUntil=-Infinity;lastPage=now()
+  if(current)current.page=true
+ },clicked(){
+  lastBadge=now()
+  if(current)current.clicked=true
+ }}
+}
+
+
 // Own the mouse sequence before animation, DOM hit routing or lostpointercapture.
 // Only handle events delivered by this pet window. No desktop-wide mouse listener.
 function watchPetMouse(){
@@ -251,6 +380,8 @@ function watchPetMouse(){
  }
  wc.on('before-mouse-event',(_event,m)=>{
   if(closing||pet.isDestroyed()||wc.isDestroyed())return
+  if(m.type==='mouseDown'&&m.button==='left')petInput?.forwarded()
+  if(petInput?.owns())return
   const x=Math.round(m.globalX),y=Math.round(m.globalY)
   if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return
   if(m.type==='mouseDown'&&m.button==='left'){
@@ -305,7 +436,7 @@ function moveDrag(x,y){
 }
 function keepDrag(){
  clearTimeout(dragTimeout)
- dragTimeout=setTimeout(()=>cancelDrag(),7500)
+ dragTimeout=setTimeout(()=>{petInput?.reset();cancelDrag()},7500)
 }
 function popup(){
  if(menuWin){closeMenu();return}
@@ -370,12 +501,14 @@ function register(){
  })
  ipcMain.on('preview',e=>{if(e.sender===panel?.webContents){dismiss();panel.hide();showTree()}})
  ipcMain.on('menu',e=>{if(e.sender===pet.webContents)popup()})
- ipcMain.on('tap',e=>{if(e.sender===pet.webContents){shelf?.outside();play()}})
+ ipcMain.on('tap',e=>{if(e.sender===pet.webContents&&!petInput?.owns()){shelf?.outside();play()}})
  ipcMain.on('drag',(e,v)=>{
   const fromShelf=shelf?.owns(e.sender)
   if(e.sender!==pet.webContents&&!fromShelf)return
   if(!Number.isSafeInteger(v?.x)||!Number.isSafeInteger(v?.y))return
+  if(e.sender===pet.webContents&&petInput?.owns()){if(v.type==='held'&&drag?.native)keepDrag();return}
   if(drag?.native&&e.sender===pet.webContents){if(v.type==='held')keepDrag();return}
+  if(!fromShelf&&v.type==='start')petInput?.forwarded()
   if(v.type==='start'){
    startDrag(e.sender,v.x,v.y,fromShelf)
    return
@@ -402,7 +535,7 @@ async function boot(){
   raisePet();play()
  })
  tray.on('balloon-click',()=>{if(kind){kind=false;shelf?.alertClick()}})
- function shutdown(){closing=true;clearTimeout(watchHealthy);clearTimeout(reloadTimer);clearTimeout(dragTimeout);clearTimeout(watchRetry);clearInterval(taskTimer);clearTimeout(resume);clearTimeout(auto);outline?.stop();shelf?.close();closeMenu();if(panel&&!panel.isDestroyed())panel.destroy()}
+ function shutdown(){closing=true;petInput?.dispose();clearTimeout(watchHealthy);clearTimeout(reloadTimer);clearTimeout(dragTimeout);clearTimeout(watchRetry);clearInterval(taskTimer);clearTimeout(resume);clearTimeout(auto);outline?.stop();shelf?.close();closeMenu();if(panel&&!panel.isDestroyed())panel.destroy()}
  pet.once('close',shutdown);pet.once('session-end',shutdown)
  function recoverPet(delay=350){
   if(closing||pet.isDestroyed()||blocked)return
@@ -446,8 +579,9 @@ async function boot(){
  await pet.loadFile(path.join(__dirname,'pet.html'))
  park()
  outline=require('./outline.cjs').attach(pet)
+ if(process.platform==='win32')petInput=windowsInput(pet)
  watchPetMouse();raisePet();play();restartTimer()
- shelf=require('./shelf.cjs')({pet,root:path.dirname(home),prefs,save,popup,tray,play,keepAbove,afterJump,cancelDrag,notify,power:powerMonitor})
+ shelf=require('./shelf.cjs')({pet,root:path.dirname(home),prefs,save,popup,tray,play,keepAbove,afterJump,cancelDrag,notify,power:powerMonitor,ownsMouse:()=>petInput?.owns(),badgeHandled:()=>petInput?.clicked()})
  taskTimer=setInterval(expireTasks,60000)
  syncWatcher()
  if(!firstShareLaunch&&fs.existsSync(config)&&!fs.existsSync(decision))decided()
@@ -471,6 +605,6 @@ async function boot(){
 if(!app.requestSingleInstanceLock())app.quit()
 else{
  app.on('second-instance',()=>{if(pet){raisePet();play()}})
- app.on('before-quit',()=>{closing=true;clearTimeout(watchHealthy);clearTimeout(reloadTimer);clearTimeout(dragTimeout);clearTimeout(watchRetry);clearInterval(taskTimer);outline?.stop();clearTimeout(raiseTimer);shelf?.close();closeMenu();stopWatcher?.();dismiss();tray?.destroy()})
+ app.on('before-quit',()=>{closing=true;petInput?.dispose();clearTimeout(watchHealthy);clearTimeout(reloadTimer);clearTimeout(dragTimeout);clearTimeout(watchRetry);clearInterval(taskTimer);outline?.stop();clearTimeout(raiseTimer);shelf?.close();closeMenu();stopWatcher?.();dismiss();tray?.destroy()})
  app.whenReady().then(boot).catch(err=>{dialog.showErrorBox('启动失败',err.message);app.quit()})
 }
